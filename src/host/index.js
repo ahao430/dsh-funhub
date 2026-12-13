@@ -16,13 +16,18 @@ function json(res, status, body) {
 }
 
 /**
- * Web 服务不会替插件路由鉴权，所以每个请求都要自己走一遍 Host/Origin 和登录凭证检查。
- * 拿不到鉴权服务时一律拒绝。
+ * 鉴权分两种形态，取决于运行中的 DSH：
+ *
+ * - 0.2：webServer 不替插件路由鉴权，插件自己调 `connection.requestRejection`
+ *   过一遍 Host/Origin 与登录凭证检查；拿不到鉴权服务时一律拒绝。
+ * - 0.3：这份责任收回到 webServer —— 路由声明 `auth`，webServer 完成准入后把已准入的
+ *   Peer 作为第三个参数交给 handler，`connection.requestRejection` 随之移除。
+ *   此时拿到 Peer 即视为已准入，拿不到 Peer 仍然拒绝。
  */
-function requestRejection(ctx, req) {
+function requestRejection(ctx, req, peer) {
   const connection = ctx.get('connection')
-  if (typeof connection?.requestRejection !== 'function') return 403
-  return connection.requestRejection({ headers: req.headers })
+  if (typeof connection?.requestRejection === 'function') return connection.requestRejection({ headers: req.headers })
+  return peer ? 0 : 403
 }
 
 export const inject = ['webServer', 'connection']
@@ -50,9 +55,10 @@ export function apply(ctx) {
     ctx.webServer.register({
       kind: 'prefix',
       path: '/funhub',
-      handler: async (req, res) => {
+      auth: 'required', // DSH 0.3+ 由 webServer 统一准入；0.2 忽略该字段，走下面的兜底检查
+      handler: async (req, res, peer) => {
         try {
-          const rejection = requestRejection(ctx, req)
+          const rejection = requestRejection(ctx, req, peer)
           if (rejection) {
             json(res, rejection, { error: '未授权' })
             return
