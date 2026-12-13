@@ -33,6 +33,7 @@
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
     "test": "node --test test/",
+    "prepare": "npm run build",
     "prepack": "npm run build"
   },
   "dependencies": {
