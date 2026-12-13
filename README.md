@@ -21,16 +21,24 @@ DeepSeek Harness（DSH）插件：把小说 / 漫画 / 图片 / 音乐 / 影视 
 
 ## 安装
 
-### 方式一：插件市场 / npm 直装（推荐）
+### 方式一：从 GitHub 直装（推荐）
 
-FunHub 已发布到 npm（`dsh-funhub`）。在 DSH 的「插件」面板搜索 **dsh-funhub** 安装；或手动加进 desktop profile：
+FunHub **尚未发布到 npm**，请用 GitHub 依赖方式安装。在 DSH 的「插件」面板按 GitHub 地址安装；或手动加进 desktop profile：
 
 ```sh
 cd ~/.dsh/profiles/desktop
-pnpm add dsh-funhub
+pnpm add "github:ahao430/dsh-funhub"
 # package.json 的 dsh.profile.bundles 数组加 "dsh-funhub"
 pnpm install && 重启 DeepSeek Harness
 ```
+
+`dist/`（浏览器半片）不入库，安装时由本包的 `prepare` 脚本现场构建：
+
+- `npm install "github:ahao430/dsh-funhub"` 会自动执行 `prepare`，装完即有 `dist/client.js`；
+- pnpm 10+ 默认不信任第三方包的构建脚本，首次安装若报 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`，
+  先在 profile 目录跑 `pnpm approve-builds` 勾选 `dsh-funhub`（DSH 插件面板里则是在安装提示中批准构建脚本），再重跑安装。
+
+漏掉这一步的表现是：插件能装上、`/funhub` 日志也正常，但**左侧没有 FunHub 图标**——因为没有 `dist/client.js`，浏览器半片根本没被加载。
 
 ### 方式二：从源码安装（开发者）
 
